@@ -42,12 +42,18 @@ func typeName[T any]() string {
 	return reflect.TypeOf((*T)(nil)).Elem().String()
 }
 
+// updateMaxEntity take an entity index in parameter and verify if
+// this is the biggest entity index from the registry.
+//
+// This should be used at every creation of an entity.
 func (r *Registry) updateMaxEntity(e int) {
 	if e > r.maxEntity {
 		r.maxEntity = e
 	}
 }
 
+// GetMaxEntity return the biggest entity index from the registry.
+// Simple getter of the variable maxEntity
 func (r *Registry) GetMaxEntity() int {
 	return r.maxEntity
 }
@@ -80,6 +86,7 @@ func (r *Registry) RegisterComponentByName[T any](name string) *SparseArray[T] {
 	return empty
 }
 
+// GetEveryComponentsName return every component name from the registry
 func (r *Registry) GetEveryComponentsName() []string {
 	var names []string
 	for name, _ := range r.components {

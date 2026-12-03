@@ -42,8 +42,8 @@ func eventName(event Event) string {
 // BreakpointEvent is a special marker event used to pause the processing
 // of an EventQueue. It carries no data.
 //
-// Enqueue it as a pointer (&BreakpointEvent{}): the queue detects
-// breakpoints with a *BreakpointEvent type assertion. See
+// Enqueue it (BreakpointEvent{}): the queue detects
+// breakpoints with a BreakpointEvent type assertion. See
 // EventQueue.Process, EventQueue.ProcessAllEvents and
 // EventQueue.ProcessManyEvents for how each one handles it.
 type BreakpointEvent struct{}

@@ -22,6 +22,7 @@ type Registry struct {
 	components         map[string]any
 	events_subscribers map[string][]eventSubscriber
 	eventQueue         *EventQueue
+	maxEntity          int
 }
 
 // NewRegistry creates an empty Registry, with no components, no
@@ -39,6 +40,16 @@ func NewRegistry() *Registry {
 // to route events of that type.
 func typeName[T any]() string {
 	return reflect.TypeOf((*T)(nil)).Elem().String()
+}
+
+func (r *Registry) updateMaxEntity(e int) {
+	if e > r.maxEntity {
+		r.maxEntity = e
+	}
+}
+
+func (r *Registry) GetMaxEntity() int {
+	return r.maxEntity
 }
 
 // RegisterComponent creates the storage for components of type T and
@@ -67,6 +78,14 @@ func (r *Registry) RegisterComponentByName[T any](name string) *SparseArray[T] {
 	empty := NewSparseArray[T]()
 	r.components[name] = empty
 	return empty
+}
+
+func (r *Registry) GetEveryComponentsName() []string {
+	var names []string
+	for name, _ := range r.components {
+		names = append(names, name)
+	}
+	return names
 }
 
 // GetComponents returns the storage of components of type T, or nil if T
@@ -109,6 +128,7 @@ func (r *Registry) AddComponentByName[T any](e int, name string, c T) error {
 		return errors.New("stored component has unexpected type")
 	}
 	s.Insert(e, c)
+	r.updateMaxEntity(e)
 	return nil
 }
 

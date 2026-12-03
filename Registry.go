@@ -89,7 +89,7 @@ func (r *Registry) RegisterComponentByName[T any](name string) *SparseArray[T] {
 // GetEveryComponentsName return every component name from the registry
 func (r *Registry) GetEveryComponentsName() []string {
 	var names []string
-	for name, _ := range r.components {
+	for name := range r.components {
 		names = append(names, name)
 	}
 	return names

@@ -2,7 +2,9 @@ package ece
 
 import (
 	"reflect"
+	"slices"
 	"sort"
+	"uuid"
 )
 
 // Event is the type of every message that flows through the registry.
@@ -26,6 +28,7 @@ type Event interface{}
 type eventSubscriber struct {
 	callback func(*Registry, Event) any
 	priority int
+	id       uuid.UUID
 }
 
 // eventName returns the routing name of an event, which is the string
@@ -58,8 +61,8 @@ type BreakpointEvent struct{}
 // in the order they were registered.
 //
 //	r.SubscribeToEvent[DamageEvent](onDamage, 0)
-func (r *Registry) SubscribeToEvent[T Event](callback func(*Registry, T) any, priority int) {
-	r.SubscribeToEventByName(typeName[T](), func(r *Registry, event Event) any {
+func (r *Registry) SubscribeToEvent[T Event](callback func(*Registry, T) any, priority int) uuid.UUID {
+	return r.SubscribeToEventByName(typeName[T](), func(r *Registry, event Event) any {
 		return callback(r, event.(T))
 	}, priority)
 }
@@ -71,15 +74,47 @@ func (r *Registry) SubscribeToEvent[T Event](callback func(*Registry, T) any, pr
 // callback receives the event as a plain Event and must type-assert it
 // itself. priority has the same meaning as in SubscribeToEvent: lower
 // values run first, ties keep registration order.
-func (r *Registry) SubscribeToEventByName(name string, callback func(*Registry, Event) any, priority int) {
+func (r *Registry) SubscribeToEventByName(name string, callback func(*Registry, Event) any, priority int) uuid.UUID {
 	wrapped := func(r *Registry, event Event) any {
 		return callback(r, event)
 	}
+	id := r.NewUUID()
+	r.usedIds[id] = name
 	r.events_subscribers[name] = append(r.events_subscribers[name], eventSubscriber{
 		callback: wrapped,
 		priority: priority,
+		id:       id,
 	})
 	sort.SliceStable(r.events_subscribers[name], func(i, j int) bool {
 		return r.events_subscribers[name][i].priority < r.events_subscribers[name][j].priority
 	})
+	return id
+}
+
+// Unsubscribe removes the subscriber with the given id from the registry.
+// It returns 0 if the subscriber was found and removed, or -1 if no
+// subscriber with that id exists.
+func (r *Registry) Unsubscribe(id uuid.UUID) int {
+	name, ok := r.usedIds[id]
+	if !ok {
+		return -1
+	}
+	name_str, ok := name.(string)
+	if !ok {
+		return -1
+	}
+
+	subs := r.events_subscribers[name_str]
+	if i := slices.IndexFunc(subs, func(s eventSubscriber) bool {
+		return s.id == id
+	}); i != -1 {
+		subs = slices.Delete(subs, i, i+1)
+	}
+
+	if len(subs) == 0 {
+		delete(r.events_subscribers, name_str)
+	} else {
+		r.events_subscribers[name_str] = subs
+	}
+	return 0
 }

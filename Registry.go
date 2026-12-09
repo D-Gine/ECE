@@ -3,6 +3,7 @@ package ece
 import (
 	"errors"
 	"reflect"
+	"uuid"
 )
 
 // Registry is the central object of ECE. It owns:
@@ -23,6 +24,7 @@ type Registry struct {
 	events_subscribers map[string][]eventSubscriber
 	eventQueue         *EventQueue
 	maxEntity          int
+	usedIds            map[uuid.UUID]any
 }
 
 // NewRegistry creates an empty Registry, with no components, no
@@ -32,7 +34,19 @@ func NewRegistry() *Registry {
 	reg.components = make(map[string]any)
 	reg.events_subscribers = make(map[string][]eventSubscriber)
 	reg.eventQueue = NewEventQueue()
+	reg.usedIds = make(map[uuid.UUID]any)
 	return reg
+}
+
+func (r *Registry) NewUUID() uuid.UUID {
+	id := uuid.New()
+	for {
+		if _, ok := r.usedIds[id]; !ok {
+			r.usedIds[id] = struct{}{}
+			return id
+		}
+		id = uuid.New()
+	}
 }
 
 // typeName returns the string representation of type T (for example

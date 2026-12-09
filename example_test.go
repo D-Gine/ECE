@@ -36,7 +36,7 @@ func Example() {
 
 	r.EnqueueEventByName("damage", Damage{Target: 1, Amount: 20})
 	r.EnqueueEventByName("damage", Damage{Target: 1, Amount: 30})
-	r.EnqueueEvent(&BreakpointEvent{})
+	r.EnqueueEvent(BreakpointEvent{})
 	r.EnqueueEventByName("damage", Damage{Target: 1, Amount: 5})
 
 	fmt.Println("frame 1:", len(r.ProcessEvents()), "events")
